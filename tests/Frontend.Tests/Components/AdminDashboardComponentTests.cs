@@ -310,6 +310,52 @@ public class AdminDashboardComponentTests : BunitContext
         cut.Markup.Should().Contain("7 SKU");
     }
 
+    [Fact]
+    public void ReportDashboard_TopSellingQuantityAndBranchRevenue_SortsCorrectly()
+    {
+        _mockAdminApi.Setup(api => api.GetDailyRevenueAsync()).ReturnsAsync(CreateSampleDailyRevenue());
+        _mockAdminApi.Setup(api => api.GetTopSellingProductsAsync(It.IsAny<int>())).ReturnsAsync(CreateSampleTopSelling());
+        _mockAdminApi.Setup(api => api.GetBranchSalesLeaderboardAsync()).ReturnsAsync(new List<BranchSalesLeaderboardDto>
+        {
+            new() { MaChiNhanh = 1, TenChiNhanh = "QF Sư Vạn Hạnh", LoaiChiNhanh = "Cửa hàng bán lẻ", IsOnlineWarehouse = false, TongSoDon = 123, TongDoanhThu = 112848000m, TyLeDongGop = 86.04m },
+            new() { MaChiNhanh = 9, TenChiNhanh = "Kho Tổng QF Tân Bình", LoaiChiNhanh = "Kho tổng online", IsOnlineWarehouse = true, TongSoDon = 45, TongDoanhThu = 35000000m, TyLeDongGop = 13.96m }
+        });
+
+        var cut = Render<ReportDashboard>();
+
+        // 1. Kiểm tra sắp xếp cột "Đã bán" của bảng Top Sản Phẩm Bán Chạy
+        var thQuantity = cut.Find(".sortable-top-selling-quantity");
+        thQuantity.Should().NotBeNull();
+
+        // Ban đầu mặc định: SP1 (85 cái) trước SP2 (42 cái)
+        var topSellingRows = cut.FindAll(".top-selling-table tbody tr");
+        topSellingRows[0].TextContent.Should().Contain("Áo Thun Oversize YaMe");
+
+        // Click Đã bán lần 1 -> DESC (Số lượng bán cao nhất: Áo Thun 85)
+        thQuantity.Click();
+        topSellingRows = cut.FindAll(".top-selling-table tbody tr");
+        topSellingRows[0].TextContent.Should().Contain("Áo Thun Oversize YaMe");
+
+        // Click Đã bán lần 2 -> ASC (Số lượng bán thấp nhất: Quần Jean 42)
+        thQuantity.Click();
+        topSellingRows = cut.FindAll(".top-selling-table tbody tr");
+        topSellingRows[0].TextContent.Should().Contain("Quần Jean Slimfit Co Giãn");
+
+        // 2. Kiểm tra sắp xếp cột "Doanh thu" của Bảng Xếp Hạng Doanh Số Chi Nhánh
+        var thBranchRevenue = cut.Find(".sortable-branch-revenue");
+        thBranchRevenue.Should().NotBeNull();
+
+        // Click Doanh thu chi nhánh lần 1 -> DESC (Doanh thu cao nhất lên đầu: QF Sư Vạn Hạnh 112.8M)
+        thBranchRevenue.Click();
+        var branchRows = cut.FindAll(".branch-leaderboard-table tbody tr");
+        branchRows[0].TextContent.Should().Contain("QF Sư Vạn Hạnh");
+
+        // Click Doanh thu chi nhánh lần 2 -> ASC (Doanh thu thấp nhất lên đầu: Kho Tổng QF Tân Bình 35M)
+        thBranchRevenue.Click();
+        branchRows = cut.FindAll(".branch-leaderboard-table tbody tr");
+        branchRows[0].TextContent.Should().Contain("Kho Tổng QF Tân Bình");
+    }
+
     #endregion
 
     #region 2. Warehouse & Low Stock Alert Tests (SCR-11 / TS-FE-06)

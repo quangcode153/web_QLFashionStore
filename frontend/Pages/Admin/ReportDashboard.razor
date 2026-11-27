@@ -590,23 +590,52 @@
                 </div>
             </div>
             <div class="table-scroll-container">
-                <table class="admin-table sticky-header-table">
+                <table class="admin-table sticky-header-table top-selling-table">
                     <thead>
                         <tr>
                             <th>Tên sản phẩm</th>
                             <th>Danh mục</th>
-                            <th class="text-center">Đã bán</th>
+                            <th class="text-center sortable-th sortable-top-selling-quantity" @onclick="ToggleTopSellingQuantitySort" style="cursor: pointer; user-select: none;" title="Bấm để sắp xếp theo số lượng đã bán (Cao nhất / Thấp nhất)">
+                                <div class="th-sort-wrapper justify-content-center" style="display: inline-flex; align-items: center; gap: 6px;">
+                                    <span>Đã bán</span>
+                                    <span class="sort-icon-box @(_topSellingQuantitySortOrder != "NONE" ? "active" : "")" style="display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 4px; background: @(_topSellingQuantitySortOrder != "NONE" ? "#eff6ff" : "#f1f5f9"); border: 1px solid @(_topSellingQuantitySortOrder != "NONE" ? "#bfdbfe" : "#e2e8f0");">
+                                        @if (_topSellingQuantitySortOrder == "DESC")
+                                        {
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                                <polyline points="19 12 12 19 5 12"></polyline>
+                                            </svg>
+                                            <span style="font-size: 0.68rem; font-weight: 700; color: #2563eb;">Cao → Thấp</span>
+                                        }
+                                        else if (_topSellingQuantitySortOrder == "ASC")
+                                        {
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                                <line x1="12" y1="19" x2="12" y2="5"></line>
+                                                <polyline points="5 12 12 5 19 12"></polyline>
+                                            </svg>
+                                            <span style="font-size: 0.68rem; font-weight: 700; color: #2563eb;">Thấp → Cao</span>
+                                        }
+                                        else
+                                        {
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M7 15l5 5 5-5"></path>
+                                                <path d="M7 9l5-5 5 5"></path>
+                                            </svg>
+                                        }
+                                    </span>
+                                </div>
+                            </th>
                             <th class="text-right">Doanh thu mang lại</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @if (_topSelling.Count == 0)
+                        @if (SortedTopSelling.Count == 0)
                         {
                             <tr><td colspan="4" class="text-center text-muted py-4">Chưa có dữ liệu</td></tr>
                         }
                         else
                         {
-                            @foreach (var p in _topSelling)
+                            @foreach (var p in SortedTopSelling)
                             {
                                 <tr>
                                     <td class="font-weight-bold">@p.TenSanPham</td>
@@ -650,25 +679,54 @@
                 </div>
 
                 <div class="table-scroll-container">
-                    <table class="admin-table sticky-header-table">
+                    <table class="admin-table sticky-header-table branch-leaderboard-table">
                         <thead>
                             <tr>
                                 <th style="width: 55px;" class="text-center">Hạng</th>
                                 <th>Chi nhánh</th>
                                 <th class="text-center" style="width: 80px;">Số đơn</th>
-                                <th class="text-right">Doanh thu</th>
+                                <th class="text-right sortable-th sortable-branch-revenue" @onclick="ToggleBranchRevenueSort" style="cursor: pointer; user-select: none;" title="Bấm để sắp xếp theo doanh thu chi nhánh (Cao nhất / Thấp nhất)">
+                                    <div class="th-sort-wrapper justify-content-end" style="display: inline-flex; align-items: center; gap: 6px;">
+                                        <span>Doanh thu</span>
+                                        <span class="sort-icon-box @(_branchRevenueSortOrder != "NONE" ? "active" : "")" style="display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 4px; background: @(_branchRevenueSortOrder != "NONE" ? "#eff6ff" : "#f1f5f9"); border: 1px solid @(_branchRevenueSortOrder != "NONE" ? "#bfdbfe" : "#e2e8f0");">
+                                            @if (_branchRevenueSortOrder == "DESC")
+                                            {
+                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                                    <polyline points="19 12 12 19 5 12"></polyline>
+                                                </svg>
+                                                <span style="font-size: 0.68rem; font-weight: 700; color: #2563eb;">Cao → Thấp</span>
+                                            }
+                                            else if (_branchRevenueSortOrder == "ASC")
+                                            {
+                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                                    <line x1="12" y1="19" x2="12" y2="5"></line>
+                                                    <polyline points="5 12 12 5 19 12"></polyline>
+                                                </svg>
+                                                <span style="font-size: 0.68rem; font-weight: 700; color: #2563eb;">Thấp → Cao</span>
+                                            }
+                                            else
+                                            {
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M7 15l5 5 5-5"></path>
+                                                    <path d="M7 9l5-5 5 5"></path>
+                                                </svg>
+                                            }
+                                        </span>
+                                    </div>
+                                </th>
                                 <th style="width: 140px;">Tỷ lệ đóng góp</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @if (_branchLeaderboard.Count == 0)
+                            @if (SortedBranchLeaderboard.Count == 0)
                             {
                                 <tr><td colspan="5" class="text-center text-muted py-4">Chưa có dữ liệu doanh số chi nhánh</td></tr>
                             }
                             else
                             {
                                 int rank = 1;
-                                @foreach (var b in _branchLeaderboard)
+                                @foreach (var b in SortedBranchLeaderboard)
                                 {
                                     <tr class="@(rank == 1 ? "top-branch-row" : "")">
                                         <td class="text-center">
@@ -2212,6 +2270,14 @@
             text-align: center;
         }
     }
+
+    .sortable-th {
+        transition: background-color 0.15s ease;
+    }
+
+    .sortable-th:hover {
+        background-color: #f1f5f9;
+    }
 </style>
 
 @code {
@@ -2221,6 +2287,61 @@
     private List<BranchInventorySummaryDto> _branchInventorySummaries = new();
     private FinancialRangeReportDto? _financialReport;
     private bool _isLoading = false;
+
+    // ==========================================
+    // SẮP XẾP BẢNG TOP SẢN PHẨM & DOANH SỐ CHI NHÁNH
+    // ==========================================
+    private string _topSellingQuantitySortOrder = "NONE"; // "NONE", "DESC", "ASC"
+
+    private void ToggleTopSellingQuantitySort()
+    {
+        _topSellingQuantitySortOrder = _topSellingQuantitySortOrder switch
+        {
+            "NONE" => "DESC",
+            "DESC" => "ASC",
+            "ASC" => "NONE",
+            _ => "DESC"
+        };
+    }
+
+    private List<TopSellingProductDto> SortedTopSelling
+    {
+        get
+        {
+            if (_topSelling == null || _topSelling.Count == 0) return new();
+
+            if (_topSellingQuantitySortOrder == "DESC") return _topSelling.OrderByDescending(x => x.TongSoLuongDaBan).ToList();
+            if (_topSellingQuantitySortOrder == "ASC") return _topSelling.OrderBy(x => x.TongSoLuongDaBan).ToList();
+
+            return _topSelling;
+        }
+    }
+
+    private string _branchRevenueSortOrder = "NONE"; // "NONE", "DESC", "ASC"
+
+    private void ToggleBranchRevenueSort()
+    {
+        _branchRevenueSortOrder = _branchRevenueSortOrder switch
+        {
+            "NONE" => "DESC",
+            "DESC" => "ASC",
+            "ASC" => "NONE",
+            _ => "DESC"
+        };
+    }
+
+    private List<BranchSalesLeaderboardDto> SortedBranchLeaderboard
+    {
+        get
+        {
+            if (_branchLeaderboard == null || _branchLeaderboard.Count == 0) return new();
+
+            if (_branchRevenueSortOrder == "DESC") return _branchLeaderboard.OrderByDescending(x => x.TongDoanhThu).ToList();
+            if (_branchRevenueSortOrder == "ASC") return _branchLeaderboard.OrderBy(x => x.TongDoanhThu).ToList();
+
+            return _branchLeaderboard;
+        }
+    }
 
     // Khoảng ngày
     private DateTime _fromDate = DateTime.Today.AddDays(-30);
