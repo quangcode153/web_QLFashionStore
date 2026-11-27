@@ -99,3 +99,5 @@ ngrok.exe
 *.log
 *.pptx
 *.docx
+scripts/
+Scripts/
