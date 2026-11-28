@@ -93,8 +93,13 @@ public class ProductDetailAiAssistantComponentTests : BunitContext
         aiButtons.Should().NotBeEmpty("Phải có nút Stylist AI hỗ trợ trên trang chi tiết sản phẩm");
     }
 
-    [Fact]
-    public async Task ProductDetail_WhenClickingAiAssistant_InvokesJsInteropWithProductContext()
+    [Theory]
+    [InlineData(".stylist-ai-link", true)]
+    [InlineData(".btn-ai-product-assist", true)]
+    [InlineData(".btn-ai-product-assist", false)]
+    public void ProductDetail_WhenClickingAiAssistant_PrefillsProductContentWithoutAutoQuestion(
+        string buttonSelector,
+        bool selectVariant)
     {
         // ARRANGE
         var variants = CreateSampleVariants(101);
@@ -107,25 +112,38 @@ public class ProductDetailAiAssistantComponentTests : BunitContext
             .Add(p => p.id, 101)
         );
 
-        // Chờ tải xong sản phẩm
         cut.WaitForAssertion(() => cut.FindAll(".pdp-title").Should().NotBeEmpty());
 
-        // Chọn màu Đen và size M
-        var colorButtons = cut.FindAll(".swatch-color-btn");
-        colorButtons[0].Click(); // Đen
+        if (selectVariant)
+        {
+            var colorButtons = cut.FindAll(".swatch-color-btn");
+            colorButtons[0].Click(); // Đen
 
-        var sizeButtons = cut.FindAll(".swatch-size-btn");
-        sizeButtons[0].Click(); // M
+            var sizeButtons = cut.FindAll(".swatch-size-btn");
+            sizeButtons[0].Click(); // M
+        }
 
-        // ACT: Click vào nút Stylist AI
-        var aiBtn = cut.Find(".stylist-ai-link, .btn-ai-product-assist");
+        // ACT
+        var aiBtn = cut.Find(buttonSelector);
         aiBtn.Click();
 
-        // ASSERT: JSInterop phải được kích hoạt để mở chat và truyền context
+        // ASSERT: Phải gọi qfSetProductContext và qfOpenChat với nội dung sản phẩm đang chọn (chỉ điền sẵn, kết thúc bằng " - " để khách tự nhập câu hỏi)
         cut.WaitForAssertion(() =>
         {
-            var invocations = JSInterop.Invocations;
-            invocations.Should().Contain(inv => inv.Identifier == "qfOpenChat" || inv.Identifier == "qfSetProductContext");
+            var openChatInv = JSInterop.Invocations.LastOrDefault(inv => inv.Identifier == "qfOpenChat");
+            openChatInv.Should().NotBeNull("Phải gọi JSInterop qfOpenChat");
+
+            var promptArg = openChatInv!.Arguments[0]?.ToString();
+            promptArg.Should().NotBeNullOrWhiteSpace();
+            promptArg.Should().Contain("Áo Polo Pique QF Noir Cao Cấp");
+            promptArg.Should().EndWith(" - ", "Chỉ điền sẵn thông tin sản phẩm để khách hàng tự nhập yêu cầu/câu hỏi");
+
+            if (selectVariant)
+            {
+                promptArg.Should().Contain("Đen");
+                promptArg.Should().Contain("M");
+                promptArg.Should().Contain("POLO-BLK-M");
+            }
         });
     }
 }

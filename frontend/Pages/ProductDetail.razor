@@ -765,8 +765,10 @@
         {
             await SyncProductContextToAiAsync();
             var prompt = SelectedVariant != null
-                ? $"Mình đang xem sản phẩm '{ProductName}' (Màu: {SelectedColor}, Size: {SelectedSize}). Cho mình hỏi về sản phẩm này và tồn kho còn bao nhiêu ạ?"
-                : $"Mình đang xem sản phẩm '{ProductName}'. Mình cao và nặng bao nhiêu kg thì mặc size nào vừa vặn nhất, và hiện tại mẫu này còn màu gì và size nào trong kho ạ?";
+                ? $"Sản phẩm: {ProductName} (Màu: {SelectedColor}, Size: {SelectedSize}, SKU: {SelectedVariant.MaSku}) - "
+                : !string.IsNullOrWhiteSpace(SelectedColor)
+                    ? $"Sản phẩm: {ProductName} (Màu: {SelectedColor}) - "
+                    : $"Sản phẩm: {ProductName} - ";
             await JSRuntime.InvokeVoidAsync("qfOpenChat", prompt);
         }
         catch

@@ -628,3 +628,16 @@
     height: 310px !important;
   }
 }
+
+.qf-product-link {
+  color: #0284c7;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.qf-product-link:hover {
+  color: #0369a1;
+}

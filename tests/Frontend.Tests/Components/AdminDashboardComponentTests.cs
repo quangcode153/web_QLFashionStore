@@ -167,6 +167,52 @@ public class AdminDashboardComponentTests : BunitContext
         cut.Markup.Should().Contain("10/2026");
     }
 
+    [Theory]
+    [InlineData("2026-10-01", "2026-10-10", 2, true)]
+    [InlineData("2026-10-08", "2026-10-15", 2, true)]
+    [InlineData("2026-10-10", "2026-10-01", 0, false)]
+    public void ReportDashboard_ChartDateRangeFilter_FiltersComboChartPointsAndMetrics(
+        string fromDate,
+        string toDate,
+        int expectedBarCount,
+        bool isValidRange)
+    {
+        var sampleRevenues = new List<DailyRevenueReportDto>
+        {
+            new() { NgayBan = new DateTime(2026, 9, 25), TongSoDon = 5, TongTienHang = 5000000m, TongTienGiam = 0m, DoanhThuThucTe = 5000000m },
+            new() { NgayBan = new DateTime(2026, 10, 5), TongSoDon = 10, TongTienHang = 10000000m, TongTienGiam = 0m, DoanhThuThucTe = 10000000m },
+            new() { NgayBan = new DateTime(2026, 10, 8), TongSoDon = 15, TongTienHang = 15000000m, TongTienGiam = 0m, DoanhThuThucTe = 15000000m },
+            new() { NgayBan = new DateTime(2026, 10, 12), TongSoDon = 20, TongTienHang = 20000000m, TongTienGiam = 0m, DoanhThuThucTe = 20000000m }
+        };
+
+        _mockAdminApi.Setup(api => api.GetDailyRevenueAsync()).ReturnsAsync(sampleRevenues);
+        _mockAdminApi.Setup(api => api.GetTopSellingProductsAsync(It.IsAny<int>())).ReturnsAsync(CreateSampleTopSelling());
+
+        var cut = Render<ReportDashboard>();
+
+        var fromInput = cut.Find("input.chart-date-input[data-range='from']");
+        var toInput = cut.Find("input.chart-date-input[data-range='to']");
+
+        fromInput.Change(fromDate);
+        toInput.Change(toDate);
+
+        if (isValidRange)
+        {
+            cut.FindAll("rect.chart-bar").Count.Should().Be(expectedBarCount);
+            cut.Find(".chart-date-reset-btn").Should().NotBeNull();
+
+            // Bấm nút xóa lọc để khôi phục toàn bộ dữ liệu mặc định (4 ngày)
+            cut.Find(".chart-date-reset-btn").Click();
+            cut.FindAll("rect.chart-bar").Count.Should().Be(4);
+        }
+        else
+        {
+            cut.FindAll("rect.chart-bar").Should().BeEmpty();
+            cut.Markup.Should().Contain("Không có dữ liệu doanh số trong khoảng thời gian đã chọn");
+            _mockToastService.Verify(t => t.ShowWarning(It.IsAny<string>()), Times.AtLeastOnce);
+        }
+    }
+
     [Fact]
     public void ReportDashboard_ClickingChartOrTableDetail_OpensDateDetailModal_WithCompletedAndCancelledOrders()
     {

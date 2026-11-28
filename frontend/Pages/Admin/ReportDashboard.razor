@@ -81,10 +81,35 @@
                 {
                     <!-- Lọc khoảng ngày nhanh cho chế độ ngày: Giới hạn tối ưu 7 ngày và 14 ngày tránh tràn nhãn -->
                     <div class="chart-sub-range-group">
-                        <button type="button" class="chart-sub-btn @(_chartDaysRange == 7 ? "active" : "")" @onclick="() => SetChartDaysRange(7)">7 ngày</button>
-                        <button type="button" class="chart-sub-btn @(_chartDaysRange == 14 ? "active" : "")" @onclick="() => SetChartDaysRange(14)">14 ngày</button>
+                        <button type="button" class="chart-sub-btn @(!HasCustomChartDateRange && _chartDaysRange == 7 ? "active" : "")" @onclick="() => SetChartDaysRange(7)">7 ngày</button>
+                        <button type="button" class="chart-sub-btn @(!HasCustomChartDateRange && _chartDaysRange == 14 ? "active" : "")" @onclick="() => SetChartDaysRange(14)">14 ngày</button>
                     </div>
                 }
+
+                <!-- Chọn mốc thời gian tùy chỉnh Từ ngày - Đến ngày cho sơ đồ -->
+                <div class="chart-date-range-group" title="Chọn khoảng thời gian quan sát biến động doanh thu">
+                    <span class="chart-date-label">Từ</span>
+                    <input type="date"
+                           class="chart-date-input"
+                           data-range="from"
+                           value="@(_chartFromDate?.ToString("yyyy-MM-dd"))"
+                           @onchange="OnChartFromDateChanged" />
+                    <span class="chart-date-label">đến</span>
+                    <input type="date"
+                           class="chart-date-input"
+                           data-range="to"
+                           value="@(_chartToDate?.ToString("yyyy-MM-dd"))"
+                           @onchange="OnChartToDateChanged" />
+                    @if (HasCustomChartDateRange)
+                    {
+                        <button type="button"
+                                class="chart-date-reset-btn"
+                                title="Xóa bộ lọc ngày, quay về mặc định"
+                                @onclick="ResetChartDateRange">
+                            ✕ Mặc định
+                        </button>
+                    }
+                </div>
             </div>
         </div>
 
@@ -1410,6 +1435,58 @@
         box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
     }
 
+    .chart-date-range-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 3px 8px;
+        flex-wrap: wrap;
+    }
+
+    .chart-date-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    .chart-date-input {
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #0f172a;
+        border-radius: 6px;
+        padding: 3px 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        font-family: inherit;
+        outline: none;
+    }
+
+    .chart-date-input:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+
+    .chart-date-reset-btn {
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #475569;
+        border-radius: 6px;
+        padding: 3px 8px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .chart-date-reset-btn:hover {
+        background: #fee2e2;
+        color: #dc2626;
+        border-color: #fca5a5;
+    }
+
     .chart-metrics-strip {
         display: flex;
         align-items: center;
@@ -2352,6 +2429,9 @@
     // ==========================================
     private string _chartMode = "daily"; // "daily", "weekly", "monthly"
     private int _chartDaysRange = 14;    // 7, 14, 30 ngày (cho daily, 0 là tất cả)
+    private DateTime? _chartFromDate;
+    private DateTime? _chartToDate;
+    private bool HasCustomChartDateRange => _chartFromDate.HasValue || _chartToDate.HasValue;
     private int? _hoveredChartIndex = null;
 
     // ==========================================
@@ -2424,10 +2504,22 @@
         {
             if (_dailyRevenues.Count == 0) return new();
 
+            IEnumerable<DailyRevenueReportDto> filtered = _dailyRevenues;
+            if (_chartFromDate.HasValue)
+            {
+                var from = _chartFromDate.Value.Date;
+                filtered = filtered.Where(x => x.NgayBan.Date >= from);
+            }
+            if (_chartToDate.HasValue)
+            {
+                var to = _chartToDate.Value.Date;
+                filtered = filtered.Where(x => x.NgayBan.Date <= to);
+            }
+
             if (_chartMode == "weekly")
             {
                 var cal = System.Globalization.CultureInfo.CurrentCulture.Calendar;
-                return _dailyRevenues
+                var weeklyPoints = filtered
                     .OrderBy(x => x.NgayBan)
                     .GroupBy(x => {
                         var week = cal.GetWeekOfYear(x.NgayBan, System.Globalization.CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
@@ -2450,13 +2542,13 @@
                             TotalGoods = g.Sum(x => x.TongTienHang),
                             TotalDiscount = g.Sum(x => x.TongTienGiam)
                         };
-                    })
-                    .TakeLast(12)
-                    .ToList();
+                    });
+
+                return (HasCustomChartDateRange ? weeklyPoints : weeklyPoints.TakeLast(12)).ToList();
             }
             else if (_chartMode == "monthly")
             {
-                return _dailyRevenues
+                var monthlyPoints = filtered
                     .OrderBy(x => x.NgayBan)
                     .GroupBy(x => x.NgayBan.ToString("MM/yyyy"))
                     .Select(g => new ChartDataPoint
@@ -2471,14 +2563,16 @@
                         RefundCount = g.Sum(x => x.SoDonHoan),
                         TotalGoods = g.Sum(x => x.TongTienHang),
                         TotalDiscount = g.Sum(x => x.TongTienGiam)
-                    })
-                    .TakeLast(12)
-                    .ToList();
+                    });
+
+                return (HasCustomChartDateRange ? monthlyPoints : monthlyPoints.TakeLast(12)).ToList();
             }
-            else // daily (chỉ lấy 7 hoặc 14 ngày gần nhất để đảm bảo độ rộng cột và thẩm mỹ)
+            else // daily: nếu có chọn khoảng ngày thì hiển thị đủ các ngày trong khoảng đã chọn, mặc định lấy 7 hoặc 14 ngày gần nhất
             {
-                var days = _chartDaysRange == 7 ? 7 : 14;
-                var query = _dailyRevenues.OrderBy(x => x.NgayBan).TakeLast(days);
+                var ordered = filtered.OrderBy(x => x.NgayBan);
+                var query = HasCustomChartDateRange
+                    ? ordered
+                    : ordered.TakeLast(_chartDaysRange == 7 ? 7 : 14);
                 return query.Select(x => new ChartDataPoint
                 {
                     Date = x.NgayBan,
@@ -2513,6 +2607,36 @@
     private void SetChartDaysRange(int days)
     {
         _chartDaysRange = days == 7 ? 7 : 14;
+        _chartFromDate = null;
+        _chartToDate = null;
+        _hoveredChartIndex = null;
+    }
+
+    private void OnChartFromDateChanged(ChangeEventArgs e)
+    {
+        _chartFromDate = DateTime.TryParse(e.Value?.ToString(), out var d) ? d.Date : null;
+        ValidateChartDateRange();
+    }
+
+    private void OnChartToDateChanged(ChangeEventArgs e)
+    {
+        _chartToDate = DateTime.TryParse(e.Value?.ToString(), out var d) ? d.Date : null;
+        ValidateChartDateRange();
+    }
+
+    private void ValidateChartDateRange()
+    {
+        _hoveredChartIndex = null;
+        if (_chartFromDate.HasValue && _chartToDate.HasValue && _chartFromDate.Value.Date > _chartToDate.Value.Date)
+        {
+            Toast.ShowWarning("Ngày bắt đầu không được lớn hơn ngày kết thúc.");
+        }
+    }
+
+    private void ResetChartDateRange()
+    {
+        _chartFromDate = null;
+        _chartToDate = null;
         _hoveredChartIndex = null;
     }
 

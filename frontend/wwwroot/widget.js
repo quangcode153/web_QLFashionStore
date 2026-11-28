@@ -24,7 +24,7 @@
     const link = document.createElement('link');
     link.id = 'qf-widget-style';
     link.rel = 'stylesheet';
-    link.href = 'widget.css?v=20261022_tiny';
+    link.href = 'widget.css?v=20261128_links';
     document.head.appendChild(link);
   }
 
@@ -122,6 +122,44 @@
 
   let history = [];
   let currentProductContext = null;
+  let productCatalogCache = [];
+  let productCatalogLoaded = false;
+  let productCatalogPromise = null;
+
+  async function ensureProductCatalog() {
+    if (productCatalogLoaded) return productCatalogCache;
+    if (productCatalogPromise) return productCatalogPromise;
+
+    productCatalogPromise = (async () => {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3000);
+        const res = await fetch(`${backendUrl}/api/products?pageNumber=1&pageSize=200`, {
+          headers: { 'ngrok-skip-browser-warning': 'true' },
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (res.ok) {
+          const json = await res.json();
+          const items = json?.data?.items || json?.items || [];
+          productCatalogCache = items
+            .map((p) => ({
+              id: Number(p.maSanPham ?? p.id ?? 0),
+              name: String(p.tenSanPham ?? p.name ?? '').trim()
+            }))
+            .filter((p) => p.id > 0 && p.name.length >= 3);
+          productCatalogLoaded = true;
+        }
+      } catch (e) {
+        // Không chặn luồng chat nếu không tải được danh sách sản phẩm
+      } finally {
+        productCatalogPromise = null;
+      }
+      return productCatalogCache;
+    })();
+
+    return productCatalogPromise;
+  }
 
   // Render thẻ thông tin sản phẩm đang mở
   function renderProductContext() {
@@ -193,6 +231,7 @@
   function openChat() {
     chatWindow.classList.add('open');
     inputField.focus();
+    ensureProductCatalog();
   }
 
   function closeChat() {
@@ -202,8 +241,71 @@
   launcherBtn.addEventListener('click', toggleChat);
   closeBtn.addEventListener('click', closeChat);
 
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function escapeRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function getMergedProductList() {
+    const map = new Map();
+    for (const p of productCatalogCache) {
+      if (p && p.id > 0 && p.name) map.set(p.id, p);
+    }
+    if (currentProductContext && currentProductContext.id && currentProductContext.name) {
+      const ctxId = Number(currentProductContext.id);
+      const ctxName = String(currentProductContext.name).trim();
+      if (ctxId > 0 && ctxName.length >= 3) {
+        map.set(ctxId, { id: ctxId, name: ctxName });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.name.length - a.name.length);
+  }
+
+  function linkifyProducts(escapedText) {
+    let html = escapedText;
+
+    // 1. Hỗ trợ định dạng Markdown link nếu AI trả về [Tên sản phẩm](/product/123)
+    html = html.replace(/\[([^\]]+)\]\((\/products?\/\d+)\)/g, (_, label, path) => {
+      return `<a href="${path}" class="qf-product-link" title="Xem chi tiết ${label}">${label}</a>`;
+    });
+
+    // 2. Tự động gắn link cho tên sản phẩm thật có trong catalog
+    const products = getMergedProductList();
+    for (const p of products) {
+      const escapedName = escapeHtml(p.name);
+      let regex;
+      try {
+        regex = new RegExp(`(?<![\\p{L}\\p{N}])(${escapeRegex(escapedName)})(?![\\p{L}\\p{N}])`, 'giu');
+      } catch (e) {
+        regex = new RegExp(`(${escapeRegex(escapedName)})`, 'gi');
+      }
+
+      // Chỉ thay thế ở các đoạn text nằm ngoài thẻ <a>...</a>
+      const parts = html.split(/(<a\b[^>]*>.*?<\/a>)/gi);
+      for (let i = 0; i < parts.length; i++) {
+        if (i % 2 === 0 && parts[i]) {
+          parts[i] = parts[i].replace(
+            regex,
+            `<a href="/product/${p.id}" class="qf-product-link" data-product-id="${p.id}" title="Xem chi tiết ${escapedName}">$1</a>`
+          );
+        }
+      }
+      html = parts.join('');
+    }
+
+    return html;
+  }
+
   // Bộ lọc làm sạch văn bản: Loại bỏ toàn bộ dấu ** và toàn bộ biểu tượng icon / emoji
-  function sanitizeCleanText(raw) {
+  function sanitizeCleanText(raw, enableProductLinks) {
     if (!raw) return '';
     // 1. Xóa toàn bộ dấu **
     let s = raw.replace(/\*\*/g, '');
@@ -211,6 +313,12 @@
     s = s.replace(/[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F02F}\u{1F0A0}-\u{1F0FF}\u{1F100}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F900}-\u{1F9FF}✦✨👋😊👔📏🎨🏷️📦]/gu, '');
     // 3. Chuẩn hóa khoảng trống thừa ở đầu dòng
     s = s.replace(/^[ \t]+/gm, '');
+    // 4. Escape HTML an toàn
+    s = escapeHtml(s);
+    // 5. Gắn link sản phẩm thật cho tin nhắn từ Bot
+    if (enableProductLinks) {
+      s = linkifyProducts(s);
+    }
     return s.replace(/\n/g, '<br>');
   }
 
@@ -225,7 +333,7 @@
 
     const bubble = document.createElement('div');
     bubble.className = 'qf-msg-bubble';
-    bubble.innerHTML = sanitizeCleanText(text);
+    bubble.innerHTML = sanitizeCleanText(text, role === 'bot');
 
     row.appendChild(avatar);
     row.appendChild(bubble);
@@ -270,18 +378,21 @@
     showTyping();
 
     try {
-      const res = await fetch(`${backendUrl}/api/chat`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
-        body: JSON.stringify({
-          message: msg,
-          history: history,
-          productContext: currentProductContext
-        })
-      });
+      const [res] = await Promise.all([
+        fetch(`${backendUrl}/api/chat`, {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'ngrok-skip-browser-warning': 'true'
+          },
+          body: JSON.stringify({
+            message: msg,
+            history: history,
+            productContext: currentProductContext
+          })
+        }),
+        ensureProductCatalog()
+      ]);
 
       const data = await res.json();
       removeTyping();
@@ -324,12 +435,21 @@
   };
 
   // Expose các hàm điều khiển toàn cục cho Blazor C# gọi qua JSRuntime
-  window.qfOpenChat = function (initialPrompt) {
+  window.qfOpenChat = function (initialPrompt, autoSend) {
     root.style.display = '';
     openChat();
     renderProductContext();
     if (initialPrompt && typeof initialPrompt === 'string' && initialPrompt.trim() !== '') {
-      sendMessage(initialPrompt);
+      if (autoSend === true) {
+        sendMessage(initialPrompt);
+      } else {
+        inputField.value = initialPrompt;
+        inputField.focus();
+        if (typeof inputField.setSelectionRange === 'function') {
+          const len = inputField.value.length;
+          inputField.setSelectionRange(len, len);
+        }
+      }
     }
   };
 
