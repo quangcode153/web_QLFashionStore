@@ -96,6 +96,7 @@ __pycache__/
 publish/
 ngrok.exe
 .vercel/
+local_tools/
 *.log
 *.pptx
 *.docx

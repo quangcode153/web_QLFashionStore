@@ -2,22 +2,25 @@
   // Tránh nhúng 2 lần
   if (document.getElementById('qf-chat-widget-root')) return;
 
-  // Xác định URL của Chatbot API server (Tự động đồng bộ với BackendUrl của hệ thống)
-  let backendUrl = window.QF_CHATBOT_URL;
-  if (!backendUrl) {
-    try {
-      const xhr = new XMLHttpRequest();
-      xhr.open('GET', 'appsettings.json', false);
-      xhr.send();
-      if (xhr.status === 200) {
-        const cfg = JSON.parse(xhr.responseText);
-        if (cfg.BackendUrl) {
-          backendUrl = cfg.BackendUrl.replace(/\/+$/, '');
-        }
+  // Xác định URL của Backend API & Chatbot AI server (đồng bộ từ appsettings.json)
+  let backendUrl = '';
+  let chatbotUrl = window.QF_CHATBOT_URL || '';
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', 'appsettings.json', false);
+    xhr.send();
+    if (xhr.status === 200) {
+      const cfg = JSON.parse(xhr.responseText);
+      if (cfg.BackendUrl) {
+        backendUrl = cfg.BackendUrl.replace(/\/+$/, '');
       }
-    } catch (e) {}
-  }
+      if (!chatbotUrl && cfg.ChatbotUrl) {
+        chatbotUrl = cfg.ChatbotUrl.replace(/\/+$/, '');
+      }
+    }
+  } catch (e) {}
   if (!backendUrl) backendUrl = 'http://localhost:5000';
+  if (!chatbotUrl) chatbotUrl = backendUrl;
 
   // Tự động nhúng widget.css nếu chưa có
   if (!document.getElementById('qf-widget-style')) {
@@ -379,7 +382,7 @@
 
     try {
       const [res] = await Promise.all([
-        fetch(`${backendUrl}/api/chat`, {
+        fetch(`${chatbotUrl}/api/chat`, {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',

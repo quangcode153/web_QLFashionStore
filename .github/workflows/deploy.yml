@@ -7,7 +7,7 @@ on:
 
 jobs:
   test:
-    name: Run Tests
+    name: Run Tests (.NET 8)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,40 +26,22 @@ jobs:
       - name: Run Frontend Tests
         run: dotnet test tests/Frontend.Tests/Frontend.Tests.csproj --logger "console;verbosity=normal"
 
-  docker-publish:
-    name: Docker Hub Publish
+  render-deploy-hooks:
+    name: Trigger Render Deploy (Optional Hooks)
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: backend/Dockerfile
-          push: true
-          tags: quangcode153/fashion-backend:latest
-      - uses: docker/build-push-action@v5
-        with:
-          context: ./Chat_bot
-          file: ./Chat_bot/Dockerfile
-          push: true
-          tags: quangcode153/fashion-chatbot:latest
+      - name: Trigger Backend Deploy Hook (if configured)
+        if: env.RENDER_BACKEND_DEPLOY_HOOK != ''
+        env:
+          RENDER_BACKEND_DEPLOY_HOOK: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
+        run: curl -fsS -X POST "$RENDER_BACKEND_DEPLOY_HOOK"
 
-  deploy-wsl:
-    name: Deploy WSL
-    needs: docker-publish
-    runs-on: self-hosted
-    steps:
-      - run: |
-          cd ~/fashion_store
-          docker compose pull
-          docker compose up -d
+      - name: Trigger Chatbot Deploy Hook (if configured)
+        if: env.RENDER_CHATBOT_DEPLOY_HOOK != ''
+        env:
+          RENDER_CHATBOT_DEPLOY_HOOK: ${{ secrets.RENDER_CHATBOT_DEPLOY_HOOK }}
+        run: curl -fsS -X POST "$RENDER_CHATBOT_DEPLOY_HOOK"
 
   vercel-deploy:
     name: Publish Frontend to Vercel
@@ -70,7 +52,7 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Check Frontend Changes (Chỉ deploy khi bản mới có thay đổi)
+      - name: Check Frontend Changes (Chỉ deploy khi có thay đổi)
         id: check_changes
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -83,7 +65,7 @@ jobs:
 
           if [ -n "$CHANGED" ]; then
             echo "has_changes=true" >> $GITHUB_OUTPUT
-            echo "✅ Phát hiện thay đổi trong mã nguồn frontend/shared/ci:"
+            echo "✅ Phát hiện thay đổi trong frontend/shared/ci:"
             echo "$CHANGED"
           else
             echo "has_changes=false" >> $GITHUB_OUTPUT
@@ -115,4 +97,3 @@ jobs:
           vercel-version: latest
           working-directory: ./release-frontend/wwwroot
           vercel-args: '--prod'
-
