@@ -252,7 +252,7 @@ public class AuthRepository : IAuthRepository
 
         // 3. Tra cứu tài khoản Khách Hàng thực tế từ bảng KhachHang
         const string sqlCustomer = @"
-            SELECT 
+            SELECT TOP 1
                 kh.ma_khach_hang AS MaTaiKhoan,
                 @Username AS TenDangNhap,
                 ISNULL(kh.mat_khau_hash, 'e10adc3949ba59abbe56e057f20f883e') AS MatKhauHash,
@@ -266,7 +266,8 @@ public class AuthRepository : IAuthRepository
               AND (@Username IN ('customer01', 'customer', 'khachhang') 
                    OR kh.ten_dang_nhap = @Username
                    OR kh.dien_thoai = @Username 
-                   OR kh.email = @Username);";
+                   OR kh.email = @Username)
+            ORDER BY CASE WHEN kh.ten_dang_nhap = @Username THEN 0 ELSE 1 END, kh.ma_khach_hang ASC;";
 
         var customer = await connection.QueryFirstOrDefaultAsync<UserAuthModel>(sqlCustomer, new { Username = username });
         if (customer != null) return customer;
