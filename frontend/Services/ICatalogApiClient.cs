@@ -17,4 +17,7 @@ public interface ICatalogApiClient
     Task<bool> DeleteBannerAsync(int id);
     Task<IEnumerable<ProductBranchStockDto>> GetProductBranchStockAsync(int productId);
     Task<IEnumerable<VariantAvailabilityDto>> CheckVariantsAvailabilityAsync(IEnumerable<int> variantIds);
+    Task<ProductReviewSummaryDto> GetProductReviewsAsync(int productId);
+    Task<ApiResponse<ProductReviewDto>> CreateProductReviewAsync(int productId, CreateProductReviewRequest request);
+    Task<bool> DeleteProductReviewAsync(int reviewId);
 }

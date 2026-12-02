@@ -343,6 +343,24 @@ BEGIN
         ALTER TABLE BienTheSanPham ADD phan_tram_giam_gia INT DEFAULT 0 NOT NULL;
     END;
 END;
+
+-- 9. Tạo bảng DanhGiaSanPham nếu chưa có (FEAT-ROADMAP-02)
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'DanhGiaSanPham')
+BEGIN
+    CREATE TABLE DanhGiaSanPham (
+        ma_danh_gia INT PRIMARY KEY IDENTITY(1,1),
+        ma_bien_the INT NOT NULL,
+        ma_khach_hang INT NOT NULL,
+        ma_hoa_don INT NOT NULL,
+        so_sao INT NOT NULL,
+        noi_dung NVARCHAR(1000) NULL,
+        hinh_anh_url NVARCHAR(500) NULL,
+        ngay_danh_gia DATETIME DEFAULT GETDATE(),
+        da_xoa BIT DEFAULT 0,
+        CONSTRAINT CK_DanhGia_SoSao CHECK (so_sao BETWEEN 1 AND 5),
+        CONSTRAINT UQ_DanhGia_Don_BienThe_Khach UNIQUE (ma_bien_the, ma_khach_hang, ma_hoa_don)
+    );
+END;
 ";
     }
 

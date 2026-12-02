@@ -1,0 +1,56 @@
+using System;
+using System.Collections.Generic;
+using Bunit;
+using FluentAssertions;
+using Frontend.Pages;
+using Frontend.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using Shared.DTOs.Catalog;
+using Xunit;
+
+namespace Frontend.Tests.Components;
+
+public class ProductDetailReviewTests : BunitContext
+{
+    private readonly Mock<ICatalogApiClient> _mockCatalogApi = new();
+    private readonly Mock<ICartService> _mockCartService = new();
+    private readonly Mock<IToastService> _mockToastService = new();
+
+    public ProductDetailReviewTests()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.AddSingleton(_mockCatalogApi.Object);
+        Services.AddSingleton(_mockCartService.Object);
+        Services.AddSingleton(_mockToastService.Object);
+    }
+
+    [Fact(DisplayName = "BUNIT-REV-01: ProductDetail hiển thị chung điểm đánh giá và tag phân loại biến thể ở cuối mỗi bình luận")]
+    public void ProductDetail_RendersAggregatedReviewsWithVariantTag()
+    {
+        _mockCatalogApi.Setup(c => c.GetProductVariantsAsync(1)).ReturnsAsync(new List<ProductVariantDto>
+        {
+            new() { MaBienThe = 10, MaSanPham = 1, TenSanPham = "Áo Polo QF", MauSac = "Đen", KichCo = "L", GiaBan = 250000, SoLuongTon = 10 },
+            new() { MaBienThe = 11, MaSanPham = 1, TenSanPham = "Áo Polo QF", MauSac = "Trắng", KichCo = "M", GiaBan = 250000, SoLuongTon = 5 }
+        });
+        _mockCatalogApi.Setup(c => c.GetProductImagesAsync(1)).ReturnsAsync(new List<ProductImageDto>());
+        _mockCatalogApi.Setup(c => c.GetProductReviewsAsync(1)).ReturnsAsync(new ProductReviewSummaryDto
+        {
+            MaSanPham = 1,
+            DiemTrungBinh = 4.5,
+            TongDanhGia = 2,
+            DanhSachDanhGia = new List<ProductReviewDto>
+            {
+                new() { MaDanhGia = 1, MaSanPham = 1, MaBienThe = 10, MauSac = "Đen", KichCo = "L", SoSao = 5, TenKhachHang = "Nguyễn An", NoiDung = "Áo mặc rất mát", NgayDanhGia = DateTime.UtcNow },
+                new() { MaDanhGia = 2, MaSanPham = 1, MaBienThe = 11, MauSac = "Trắng", KichCo = "M", SoSao = 4, TenKhachHang = "Trần Bình", NoiDung = "Form đẹp", NgayDanhGia = DateTime.UtcNow }
+            }
+        });
+
+        var cut = Render<ProductDetail>(p => p.Add(x => x.id, 1));
+
+        cut.Markup.Should().Contain("4.5/5");
+        cut.Markup.Should().Contain("2 lượt đánh giá cho tất cả phân loại");
+        cut.Markup.Should().Contain("Phân loại: Đen / Size L");
+        cut.Markup.Should().Contain("Phân loại: Trắng / Size M");
+    }
+}

@@ -88,6 +88,11 @@
                 <div class="pdp-sold-online-bar">
                     <span class="pdp-sold-text">Đã bán online @SoldOnlineCount</span>
                     <span class="pdp-sold-sep">•</span>
+                    <span class="pdp-rating-inline" style="color: #D97706; font-weight: 700;">
+                        ★ @(ReviewSummary.TongDanhGia > 0 ? ReviewSummary.DiemTrungBinh.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "5.0")
+                        <span style="color: #64748B; font-weight: 500;">(@ReviewSummary.TongDanhGia đánh giá)</span>
+                    </span>
+                    <span class="pdp-sold-sep">•</span>
                     <span class="pdp-guarantee-text">Chính hãng 100%</span>
                 </div>
 
@@ -276,6 +281,106 @@
                 </div>
             </div>
         </div>
+
+        <!-- KHU VỰC ĐÁNH GIÁ & BÌNH LUẬN SẢN PHẨM (GOM CHUNG MỌI BIẾN THỂ) -->
+        <section class="pdp-reviews-section" style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #E2E8F0;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <h2 style="font-size: 1.25rem; font-weight: 800; color: #0F172A; margin: 0 0 0.25rem 0;">ĐÁNH GIÁ TỪ KHÁCH HÀNG</h2>
+                    <div style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.95rem;">
+                        <span style="font-size: 1.5rem; font-weight: 800; color: #D97706;">
+                            ★ @(ReviewSummary.TongDanhGia > 0 ? ReviewSummary.DiemTrungBinh.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "0.0")/5
+                        </span>
+                        <span style="color: #64748B;">(@ReviewSummary.TongDanhGia lượt đánh giá cho tất cả phân loại)</span>
+                    </div>
+                </div>
+                <button type="button" @onclick="() => _showReviewForm = !_showReviewForm"
+                        style="background: #0F172A; color: #FFFFFF; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+                    @(_showReviewForm ? "Đóng khung đánh giá" : "Viết đánh giá")
+                </button>
+            </div>
+
+            @if (_showReviewForm)
+            {
+                <div class="pdp-review-form" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Phân loại đã mua</label>
+                            <select @bind="_reviewVariantId" style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem; background: #FFFFFF;">
+                                @foreach (var v in Variants)
+                                {
+                                    <option value="@v.MaBienThe">@v.MauSac / Size @v.KichCo</option>
+                                }
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Số sao</label>
+                            <div style="display: flex; gap: 6px; align-items: center; padding-top: 4px;">
+                                @for (int star = 1; star <= 5; star++)
+                                {
+                                    var s = star;
+                                    <button type="button" @onclick="() => _reviewStars = s"
+                                            style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: @(s <= _reviewStars ? "#F59E0B" : "#CBD5E1"); padding: 0;">
+                                        ★
+                                    </button>
+                                }
+                                <span style="font-size: 0.82rem; color: #64748B; margin-left: 6px;">@_reviewStars/5 sao</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 0.75rem;">
+                        <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Nhận xét của bạn</label>
+                        <textarea @bind="_reviewContent" rows="3" maxlength="1000" placeholder="Chia sẻ cảm nhận về chất liệu, phom dáng, màu sắc..."
+                                  style="width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem;"></textarea>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                        <span style="font-size: 0.78rem; color: #64748B;">* Chỉ áp dụng cho khách hàng đã mua đơn hàng hoàn thành chứa phân loại này.</span>
+                        <button type="button" @onclick="SubmitReviewAsync" disabled="@_isSubmittingReview"
+                                style="background: #0F172A; color: #FFFFFF; border: none; padding: 9px 20px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+                            @(_isSubmittingReview ? "Đang gửi..." : "Gửi đánh giá")
+                        </button>
+                    </div>
+                </div>
+            }
+
+            @if (!ReviewSummary.DanhSachDanhGia.Any())
+            {
+                <div style="padding: 2rem; text-align: center; background: #F8FAFC; border-radius: 8px; color: #64748B; font-size: 0.9rem;">
+                    Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên chia sẻ trải nghiệm!
+                </div>
+            }
+            else
+            {
+                <div class="pdp-review-list" style="display: flex; flex-direction: column; gap: 1rem;">
+                    @foreach (var rev in ReviewSummary.DanhSachDanhGia)
+                    {
+                        <article class="pdp-review-item" style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 1rem 1.25rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                                <strong style="color: #0F172A; font-size: 0.92rem;">@rev.TenKhachHang</strong>
+                                <span style="font-size: 0.78rem; color: #94A3B8;">@rev.NgayDanhGia.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                            </div>
+                            <div style="color: #F59E0B; font-size: 0.95rem; margin-bottom: 0.5rem;">
+                                @(new string('★', Math.Clamp(rev.SoSao, 1, 5)))@(new string('☆', 5 - Math.Clamp(rev.SoSao, 1, 5)))
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(rev.NoiDung))
+                            {
+                                <p style="margin: 0 0 0.65rem 0; color: #334155; font-size: 0.9rem; line-height: 1.5;">@rev.NoiDung</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(rev.HinhAnhUrl))
+                            {
+                                <img src="@rev.HinhAnhUrl" alt="Ảnh đánh giá" style="max-width: 120px; max-height: 120px; border-radius: 6px; object-fit: cover; margin-bottom: 0.65rem; border: 1px solid #E2E8F0;" />
+                            }
+                            @if (!string.IsNullOrWhiteSpace(rev.TenBienThe))
+                            {
+                                <div class="pdp-review-variant-tag" style="font-size: 0.78rem; color: #475569; background: #F1F5F9; display: inline-block; padding: 3px 10px; border-radius: 999px;">
+                                    Phân loại: @rev.TenBienThe
+                                </div>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </section>
     }
 
     <!-- Modal Bảng Quy Đổi Kích Cỡ Chuẩn YaMe -->
@@ -341,6 +446,107 @@
                 </div>
             </div>
         </div>
+
+
+        <!-- KHU VỰC ĐÁNH GIÁ & BÌNH LUẬN SẢN PHẨM (GOM CHUNG MỌI BIẾN THỂ) -->
+        <section class="pdp-reviews-section" style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #E2E8F0;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <h2 style="font-size: 1.25rem; font-weight: 800; color: #0F172A; margin: 0 0 0.25rem 0;">ĐÁNH GIÁ TỪ KHÁCH HÀNG</h2>
+                    <div style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.95rem;">
+                        <span style="font-size: 1.5rem; font-weight: 800; color: #D97706;">
+                            ★ @(ReviewSummary.TongDanhGia > 0 ? ReviewSummary.DiemTrungBinh.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "0.0")/5
+                        </span>
+                        <span style="color: #64748B;">(@ReviewSummary.TongDanhGia lượt đánh giá cho tất cả phân loại)</span>
+                    </div>
+                </div>
+                <button type="button" @onclick="() => _showReviewForm = !_showReviewForm"
+                        style="background: #0F172A; color: #FFFFFF; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+                    @(_showReviewForm ? "Đóng khung đánh giá" : "Viết đánh giá")
+                </button>
+            </div>
+
+            @if (_showReviewForm)
+            {
+                <div class="pdp-review-form" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Phân loại đã mua</label>
+                            <select @bind="_reviewVariantId" style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem; background: #FFFFFF;">
+                                @foreach (var v in Variants)
+                                {
+                                    <option value="@v.MaBienThe">@v.MauSac / Size @v.KichCo</option>
+                                }
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Số sao</label>
+                            <div style="display: flex; gap: 6px; align-items: center; padding-top: 4px;">
+                                @for (int star = 1; star <= 5; star++)
+                                {
+                                    var s = star;
+                                    <button type="button" @onclick="() => _reviewStars = s"
+                                            style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: @(s <= _reviewStars ? "#F59E0B" : "#CBD5E1"); padding: 0;">
+                                        ★
+                                    </button>
+                                }
+                                <span style="font-size: 0.82rem; color: #64748B; margin-left: 6px;">@_reviewStars/5 sao</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 0.75rem;">
+                        <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Nhận xét của bạn</label>
+                        <textarea @bind="_reviewContent" rows="3" maxlength="1000" placeholder="Chia sẻ cảm nhận về chất liệu, phom dáng, màu sắc..."
+                                  style="width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem;"></textarea>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                        <span style="font-size: 0.78rem; color: #64748B;">* Chỉ áp dụng cho khách hàng đã mua đơn hàng hoàn thành chứa phân loại này.</span>
+                        <button type="button" @onclick="SubmitReviewAsync" disabled="@_isSubmittingReview"
+                                style="background: #0F172A; color: #FFFFFF; border: none; padding: 9px 20px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+                            @(_isSubmittingReview ? "Đang gửi..." : "Gửi đánh giá")
+                        </button>
+                    </div>
+                </div>
+            }
+
+            @if (!ReviewSummary.DanhSachDanhGia.Any())
+            {
+                <div style="padding: 2rem; text-align: center; background: #F8FAFC; border-radius: 8px; color: #64748B; font-size: 0.9rem;">
+                    Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên chia sẻ trải nghiệm!
+                </div>
+            }
+            else
+            {
+                <div class="pdp-review-list" style="display: flex; flex-direction: column; gap: 1rem;">
+                    @foreach (var rev in ReviewSummary.DanhSachDanhGia)
+                    {
+                        <article class="pdp-review-item" style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 1rem 1.25rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                                <strong style="color: #0F172A; font-size: 0.92rem;">@rev.TenKhachHang</strong>
+                                <span style="font-size: 0.78rem; color: #94A3B8;">@rev.NgayDanhGia.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                            </div>
+                            <div style="color: #F59E0B; font-size: 0.95rem; margin-bottom: 0.5rem;">
+                                @(new string('★', Math.Clamp(rev.SoSao, 1, 5)))@(new string('☆', 5 - Math.Clamp(rev.SoSao, 1, 5)))
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(rev.NoiDung))
+                            {
+                                <p style="margin: 0 0 0.65rem 0; color: #334155; font-size: 0.9rem; line-height: 1.5;">@rev.NoiDung</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(rev.HinhAnhUrl))
+                            {
+                                <img src="@rev.HinhAnhUrl" alt="Ảnh đánh giá" style="max-width: 120px; max-height: 120px; border-radius: 6px; object-fit: cover; margin-bottom: 0.65rem; border: 1px solid #E2E8F0;" />
+                            }
+                            @if (!string.IsNullOrWhiteSpace(rev.TenBienThe))
+                            {
+                                <div class="pdp-review-variant-tag" style="font-size: 0.78rem; color: #475569; background: #F1F5F9; display: inline-block; padding: 3px 10px; border-radius: 999px;">
+                                    Phân loại: @rev.TenBienThe
+                                </div>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </section>
     }
 
     <!-- Modal Tra Cứu Tồn Kho Từng Chi Nhánh (Minh bạch dữ liệu & Khách hàng) -->
@@ -431,6 +637,107 @@
                 </div>
             </div>
         </div>
+
+
+        <!-- KHU VỰC ĐÁNH GIÁ & BÌNH LUẬN SẢN PHẨM (GOM CHUNG MỌI BIẾN THỂ) -->
+        <section class="pdp-reviews-section" style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #E2E8F0;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <h2 style="font-size: 1.25rem; font-weight: 800; color: #0F172A; margin: 0 0 0.25rem 0;">ĐÁNH GIÁ TỪ KHÁCH HÀNG</h2>
+                    <div style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.95rem;">
+                        <span style="font-size: 1.5rem; font-weight: 800; color: #D97706;">
+                            ★ @(ReviewSummary.TongDanhGia > 0 ? ReviewSummary.DiemTrungBinh.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "0.0")/5
+                        </span>
+                        <span style="color: #64748B;">(@ReviewSummary.TongDanhGia lượt đánh giá cho tất cả phân loại)</span>
+                    </div>
+                </div>
+                <button type="button" @onclick="() => _showReviewForm = !_showReviewForm"
+                        style="background: #0F172A; color: #FFFFFF; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+                    @(_showReviewForm ? "Đóng khung đánh giá" : "Viết đánh giá")
+                </button>
+            </div>
+
+            @if (_showReviewForm)
+            {
+                <div class="pdp-review-form" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Phân loại đã mua</label>
+                            <select @bind="_reviewVariantId" style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem; background: #FFFFFF;">
+                                @foreach (var v in Variants)
+                                {
+                                    <option value="@v.MaBienThe">@v.MauSac / Size @v.KichCo</option>
+                                }
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Số sao</label>
+                            <div style="display: flex; gap: 6px; align-items: center; padding-top: 4px;">
+                                @for (int star = 1; star <= 5; star++)
+                                {
+                                    var s = star;
+                                    <button type="button" @onclick="() => _reviewStars = s"
+                                            style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: @(s <= _reviewStars ? "#F59E0B" : "#CBD5E1"); padding: 0;">
+                                        ★
+                                    </button>
+                                }
+                                <span style="font-size: 0.82rem; color: #64748B; margin-left: 6px;">@_reviewStars/5 sao</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 0.75rem;">
+                        <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Nhận xét của bạn</label>
+                        <textarea @bind="_reviewContent" rows="3" maxlength="1000" placeholder="Chia sẻ cảm nhận về chất liệu, phom dáng, màu sắc..."
+                                  style="width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem;"></textarea>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                        <span style="font-size: 0.78rem; color: #64748B;">* Chỉ áp dụng cho khách hàng đã mua đơn hàng hoàn thành chứa phân loại này.</span>
+                        <button type="button" @onclick="SubmitReviewAsync" disabled="@_isSubmittingReview"
+                                style="background: #0F172A; color: #FFFFFF; border: none; padding: 9px 20px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+                            @(_isSubmittingReview ? "Đang gửi..." : "Gửi đánh giá")
+                        </button>
+                    </div>
+                </div>
+            }
+
+            @if (!ReviewSummary.DanhSachDanhGia.Any())
+            {
+                <div style="padding: 2rem; text-align: center; background: #F8FAFC; border-radius: 8px; color: #64748B; font-size: 0.9rem;">
+                    Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên chia sẻ trải nghiệm!
+                </div>
+            }
+            else
+            {
+                <div class="pdp-review-list" style="display: flex; flex-direction: column; gap: 1rem;">
+                    @foreach (var rev in ReviewSummary.DanhSachDanhGia)
+                    {
+                        <article class="pdp-review-item" style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 1rem 1.25rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                                <strong style="color: #0F172A; font-size: 0.92rem;">@rev.TenKhachHang</strong>
+                                <span style="font-size: 0.78rem; color: #94A3B8;">@rev.NgayDanhGia.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                            </div>
+                            <div style="color: #F59E0B; font-size: 0.95rem; margin-bottom: 0.5rem;">
+                                @(new string('★', Math.Clamp(rev.SoSao, 1, 5)))@(new string('☆', 5 - Math.Clamp(rev.SoSao, 1, 5)))
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(rev.NoiDung))
+                            {
+                                <p style="margin: 0 0 0.65rem 0; color: #334155; font-size: 0.9rem; line-height: 1.5;">@rev.NoiDung</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(rev.HinhAnhUrl))
+                            {
+                                <img src="@rev.HinhAnhUrl" alt="Ảnh đánh giá" style="max-width: 120px; max-height: 120px; border-radius: 6px; object-fit: cover; margin-bottom: 0.65rem; border: 1px solid #E2E8F0;" />
+                            }
+                            @if (!string.IsNullOrWhiteSpace(rev.TenBienThe))
+                            {
+                                <div class="pdp-review-variant-tag" style="font-size: 0.78rem; color: #475569; background: #F1F5F9; display: inline-block; padding: 3px 10px; border-radius: 999px;">
+                                    Phân loại: @rev.TenBienThe
+                                </div>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </section>
     }
 </div>
 
@@ -439,6 +746,12 @@
 
     private List<ProductVariantDto> Variants = new();
     private List<ProductImageDto> GalleryImages = new();
+    private ProductReviewSummaryDto ReviewSummary = new();
+    private bool _showReviewForm = false;
+    private int _reviewVariantId = 0;
+    private int _reviewStars = 5;
+    private string _reviewContent = string.Empty;
+    private bool _isSubmittingReview = false;
     private bool IsLoading = true;
     private bool _showSizeGuideModal = false;
     private string? SelectedColor;
@@ -514,10 +827,13 @@
         {
             var variantsTask = CatalogApi.GetProductVariantsAsync(id);
             var imagesTask = CatalogApi.GetProductImagesAsync(id);
-            await Task.WhenAll(variantsTask, imagesTask);
+            var reviewsTask = CatalogApi.GetProductReviewsAsync(id);
+            await Task.WhenAll(variantsTask, imagesTask, reviewsTask);
 
             Variants = (await variantsTask)?.ToList() ?? new List<ProductVariantDto>();
             GalleryImages = (await imagesTask)?.ToList() ?? new List<ProductImageDto>();
+            ReviewSummary = await reviewsTask ?? new ProductReviewSummaryDto { MaSanPham = id };
+            _reviewVariantId = Variants.FirstOrDefault()?.MaBienThe ?? 0;
 
             // Ưu tiên hiển thị ảnh chính thật từ cơ sở dữ liệu
             var primaryImage = GalleryImages.FirstOrDefault(i => i.LaAnhChinh)?.DuongDanAnh
@@ -821,6 +1137,43 @@
 
             _ = InvokeAsync(StateHasChanged);
             _ = SyncProductContextToAiAsync();
+        }
+    }
+
+    private async Task SubmitReviewAsync()
+    {
+        if (_reviewVariantId <= 0)
+        {
+            Toast.ShowWarning("Vui lòng chọn phân loại sản phẩm đã mua.");
+            return;
+        }
+
+        _isSubmittingReview = true;
+        try
+        {
+            var resp = await CatalogApi.CreateProductReviewAsync(id, new CreateProductReviewRequest
+            {
+                MaBienThe = _reviewVariantId,
+                SoSao = _reviewStars,
+                NoiDung = _reviewContent
+            });
+
+            if (resp.Success)
+            {
+                Toast.ShowSuccess(resp.Message ?? "Gửi đánh giá thành công!");
+                _reviewContent = string.Empty;
+                _reviewStars = 5;
+                _showReviewForm = false;
+                ReviewSummary = await CatalogApi.GetProductReviewsAsync(id);
+            }
+            else
+            {
+                Toast.ShowWarning(resp.Message ?? "Không thể gửi đánh giá (cần đăng nhập tài khoản khách hàng đã mua đơn hoàn thành).");
+            }
+        }
+        finally
+        {
+            _isSubmittingReview = false;
         }
     }
 

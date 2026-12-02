@@ -136,4 +136,44 @@ public class CatalogApiClient : ICatalogApiClient
             return Enumerable.Empty<VariantAvailabilityDto>();
         }
     }
+
+    public async Task<ProductReviewSummaryDto> GetProductReviewsAsync(int productId)
+    {
+        try
+        {
+            var resp = await _http.GetFromJsonAsync<ApiResponse<ProductReviewSummaryDto>>($"api/products/{productId}/reviews");
+            return resp?.Data ?? new ProductReviewSummaryDto { MaSanPham = productId };
+        }
+        catch
+        {
+            return new ProductReviewSummaryDto { MaSanPham = productId };
+        }
+    }
+
+    public async Task<ApiResponse<ProductReviewDto>> CreateProductReviewAsync(int productId, CreateProductReviewRequest request)
+    {
+        try
+        {
+            var resp = await _http.PostAsJsonAsync($"api/products/{productId}/reviews", request);
+            var body = await resp.Content.ReadFromJsonAsync<ApiResponse<ProductReviewDto>>();
+            return body ?? ApiResponse<ProductReviewDto>.Fail("Không thể gửi đánh giá lúc này.");
+        }
+        catch (Exception ex)
+        {
+            return ApiResponse<ProductReviewDto>.Fail($"Lỗi kết nối: {ex.Message}");
+        }
+    }
+
+    public async Task<bool> DeleteProductReviewAsync(int reviewId)
+    {
+        try
+        {
+            var resp = await _http.DeleteAsync($"api/reviews/{reviewId}");
+            return resp.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 }
