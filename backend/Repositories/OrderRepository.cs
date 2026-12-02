@@ -198,6 +198,7 @@ public class OrderRepository : IOrderRepository
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
             SELECT 
+                bt.ma_san_pham AS MaSanPham,
                 bt.ma_bien_the AS MaBienThe,
                 sp.ten_san_pham AS TenSanPham,
                 bt.mau_sac AS MauSac,

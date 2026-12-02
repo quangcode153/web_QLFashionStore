@@ -72,4 +72,20 @@ public class ProductDetailReviewTests : BunitContext
         cut.Markup.Should().Contain("Xanh / Size XL");
         cut.Markup.Should().Contain("Lê Minh");
     }
+
+    [Fact(DisplayName = "BUNIT-REV-03: OrderHistory chỉ hiển thị nút Đánh giá bên cạnh đơn Đã hoàn thành")]
+    public void OrderHistory_RendersReviewButtonOnlyForCompletedOrders()
+    {
+        var mockCustomerApi = new Mock<ICustomerApiClient>();
+        mockCustomerApi.Setup(c => c.GetOrderHistoryAsync()).ReturnsAsync(new List<global::Shared.DTOs.Customer.CustomerOrderHistoryItemDto>
+        {
+            new() { MaHoaDon = 101, TrangThai = "Đã hoàn thành", TongThanhToan = 300000, NgayLapHoaDon = DateTime.UtcNow },
+            new() { MaHoaDon = 102, TrangThai = "Chờ xử lý", TongThanhToan = 200000, NgayLapHoaDon = DateTime.UtcNow }
+        });
+        Services.AddSingleton(mockCustomerApi.Object);
+
+        var cut = Render<Frontend.Pages.Customer.OrderHistory>();
+
+        cut.FindAll("button.btn-open-review-modal").Count.Should().Be(1);
+    }
 }

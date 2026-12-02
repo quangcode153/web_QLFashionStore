@@ -19,6 +19,7 @@ public class CreateOrderRequestDto
 
 public class OrderDetailItemDto
 {
+    public int MaSanPham { get; set; }
     public int MaBienThe { get; set; }
     public string TenSanPham { get; set; } = string.Empty;
     public string MauSac { get; set; } = string.Empty;

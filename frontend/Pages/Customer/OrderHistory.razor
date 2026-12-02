@@ -333,10 +333,82 @@
                                         Hoàn trả
                                     </button>
                                 }
+
+                                @if (order.TrangThai == "Đã hoàn thành" || order.TrangThai == "Hoàn thành")
+                                {
+                                    <button type="button"
+                                            class="btn-open-review-modal"
+                                            @onclick="() => OpenReviewModalAsync(order)"
+                                            style="background: #FEF3C7; color: #B45309; border: 1px solid #F59E0B; padding: 6px 12px; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;"
+                                            title="Viết đánh giá sản phẩm trong đơn này">
+                                        ★ Đánh giá
+                                    </button>
+                                }
                             </div>
                         </div>
                     </div>
                 }
+            </div>
+        }
+
+        @if (_reviewOrder != null)
+        {
+            <div class="modal-backdrop" @onclick="CloseReviewModal"></div>
+            <div class="order-details-modal" role="dialog" aria-modal="true" style="max-width: 520px;">
+                <div class="modal-header">
+                    <div class="modal-title-box">
+                        <h3 class="modal-title">ĐÁNH GIÁ ĐƠN HÀNG #DH-@_reviewOrder.MaHoaDon</h3>
+                    </div>
+                    <button type="button" class="btn-close-modal" @onclick="CloseReviewModal">✕</button>
+                </div>
+                <div class="modal-body" style="padding: 1.25rem;">
+                    @if (_isLoadingReviewItems)
+                    {
+                        <p style="color: #64748B;">Đang tải sản phẩm trong đơn...</p>
+                    }
+                    else if (!_reviewOrderItems.Any())
+                    {
+                        <p style="color: #64748B;">Không tìm thấy sản phẩm trong đơn hàng này.</p>
+                    }
+                    else
+                    {
+                        <div style="margin-bottom: 1rem;">
+                            <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Chọn sản phẩm muốn đánh giá</label>
+                            <select @bind="_reviewSelectedVariantId" style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem; background: #FFFFFF;">
+                                @foreach (var item in _reviewOrderItems)
+                                {
+                                    <option value="@item.MaBienThe">@item.TenSanPham (@item.MauSac / Size @item.KichCo)</option>
+                                }
+                            </select>
+                        </div>
+                        <div style="margin-bottom: 1rem;">
+                            <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Đánh giá sao</label>
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                @for (int star = 1; star <= 5; star++)
+                                {
+                                    var s = star;
+                                    <button type="button" @onclick="() => _reviewStars = s"
+                                            style="background: none; border: none; font-size: 1.6rem; cursor: pointer; color: @(s <= _reviewStars ? "#F59E0B" : "#CBD5E1"); padding: 0;">
+                                        ★
+                                    </button>
+                                }
+                                <span style="font-size: 0.85rem; color: #64748B; margin-left: 6px;">@_reviewStars/5 sao</span>
+                            </div>
+                        </div>
+                        <div style="margin-bottom: 1rem;">
+                            <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Nhận xét của bạn</label>
+                            <textarea @bind="_reviewContent" rows="3" maxlength="1000" placeholder="Chia sẻ cảm nhận về chất lượng sản phẩm..."
+                                      style="width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem;"></textarea>
+                        </div>
+                        <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                            <button type="button" @onclick="CloseReviewModal" style="background: #F1F5F9; color: #334155; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">Đóng</button>
+                            <button type="button" @onclick="SubmitOrderReviewAsync" disabled="@_isSubmittingReview"
+                                    style="background: #0F172A; color: #FFFFFF; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 700; cursor: pointer;">
+                                @(_isSubmittingReview ? "Đang gửi..." : "Gửi đánh giá")
+                            </button>
+                        </div>
+                    }
+                </div>
             </div>
         }
 
@@ -2476,6 +2548,74 @@
         finally
         {
             _isSubmittingReturn = false;
+        }
+    }
+
+    private CustomerOrderHistoryItemDto? _reviewOrder;
+    private List<OrderDetailItemDto> _reviewOrderItems = new();
+    private bool _isLoadingReviewItems = false;
+    private int _reviewSelectedVariantId = 0;
+    private int _reviewStars = 5;
+    private string _reviewContent = string.Empty;
+    private bool _isSubmittingReview = false;
+
+    private async Task OpenReviewModalAsync(CustomerOrderHistoryItemDto order)
+    {
+        _reviewOrder = order;
+        _isLoadingReviewItems = true;
+        _reviewStars = 5;
+        _reviewContent = string.Empty;
+        _reviewOrderItems = new();
+        try
+        {
+            var details = await CustomerApi.GetOrderDetailsAsync(order.MaHoaDon);
+            _reviewOrderItems = details?.ToList() ?? new();
+            _reviewSelectedVariantId = _reviewOrderItems.FirstOrDefault()?.MaBienThe ?? 0;
+        }
+        finally
+        {
+            _isLoadingReviewItems = false;
+        }
+    }
+
+    private void CloseReviewModal()
+    {
+        _reviewOrder = null;
+        _reviewOrderItems = new();
+    }
+
+    private async Task SubmitOrderReviewAsync()
+    {
+        var targetItem = _reviewOrderItems.FirstOrDefault(i => i.MaBienThe == _reviewSelectedVariantId);
+        if (targetItem == null || targetItem.MaSanPham <= 0)
+        {
+            Toast.ShowWarning("Vui lòng chọn sản phẩm hợp lệ để đánh giá.");
+            return;
+        }
+
+        _isSubmittingReview = true;
+        try
+        {
+            var resp = await CatalogApi.CreateProductReviewAsync(targetItem.MaSanPham, new global::Shared.DTOs.Catalog.CreateProductReviewRequest
+            {
+                MaBienThe = targetItem.MaBienThe,
+                SoSao = _reviewStars,
+                NoiDung = _reviewContent
+            });
+
+            if (resp.Success)
+            {
+                Toast.ShowSuccess(resp.Message ?? "Cảm ơn bạn đã gửi đánh giá!");
+                CloseReviewModal();
+            }
+            else
+            {
+                Toast.ShowWarning(resp.Message ?? "Không thể gửi đánh giá cho sản phẩm này.");
+            }
+        }
+        finally
+        {
+            _isSubmittingReview = false;
         }
     }
 }
