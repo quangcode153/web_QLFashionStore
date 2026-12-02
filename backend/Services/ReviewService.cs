@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Backend.Repositories;
@@ -34,6 +35,17 @@ public class ReviewService : IReviewService
         };
 
         return ApiResponse<ProductReviewSummaryDto>.Ok(summary);
+    }
+
+    public async Task<ApiResponse<List<ProductReviewDto>>> GetAllReviewsForAdminAsync(int? soSao = null, string? search = null)
+    {
+        if (soSao.HasValue && (soSao.Value < 1 || soSao.Value > 5))
+        {
+            return ApiResponse<List<ProductReviewDto>>.Fail("Số sao lọc phải nằm trong khoảng 1 đến 5.");
+        }
+
+        var list = (await _reviewRepository.GetAllReviewsForAdminAsync(soSao, search)).ToList();
+        return ApiResponse<List<ProductReviewDto>>.Ok(list);
     }
 
     public async Task<ApiResponse<ProductReviewDto>> CreateReviewAsync(int productId, int customerId, CreateProductReviewRequest request)

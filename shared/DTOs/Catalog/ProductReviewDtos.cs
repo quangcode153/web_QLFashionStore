@@ -8,6 +8,7 @@ public class ProductReviewDto
     public int MaDanhGia { get; set; }
     public int MaBienThe { get; set; }
     public int MaSanPham { get; set; }
+    public string TenSanPham { get; set; } = string.Empty;
     public int MaKhachHang { get; set; }
     public string TenKhachHang { get; set; } = string.Empty;
     public string MauSac { get; set; } = string.Empty;

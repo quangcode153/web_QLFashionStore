@@ -30,6 +30,17 @@ public class ReviewsController : ControllerBase
     }
 
     /// <summary>
+    /// Admin / Quản lý lấy toàn bộ đánh giá sản phẩm để kiểm duyệt.
+    /// </summary>
+    [HttpGet("api/admin/reviews")]
+    [Authorize(Roles = $"{RoleConstants.AdminChuoi},{RoleConstants.QuanLyHeThong},{RoleConstants.QuanLyChiNhanh}")]
+    public async Task<IActionResult> GetAllReviewsForAdmin([FromQuery] int? soSao = null, [FromQuery] string? search = null)
+    {
+        var result = await _reviewService.GetAllReviewsForAdminAsync(soSao, search);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    /// <summary>
     /// Khách hàng đã mua đơn hoàn thành gửi đánh giá cho biến thể đã chọn.
     /// </summary>
     [HttpPost("api/products/{productId:int}/reviews")]

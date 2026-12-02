@@ -82,5 +82,9 @@ public interface IAdminApiClient
     Task<ApiResponse<int>> CreatePromotionAsync(global::Shared.DTOs.Promotion.CreatePromotionRequestDto request);
     Task<ApiResponse<bool>> UpdatePromotionAsync(int id, global::Shared.DTOs.Promotion.UpdatePromotionRequestDto request);
     Task<ApiResponse<bool>> DeletePromotionAsync(int id);
+
+    // Quản lý Đánh giá sản phẩm (FEAT-ROADMAP-02)
+    Task<List<global::Shared.DTOs.Catalog.ProductReviewDto>?> GetAllReviewsForAdminAsync(int? soSao = null, string? search = null);
+    Task<ApiResponse<bool>> DeleteReviewAsync(int reviewId);
 }
 

@@ -982,5 +982,39 @@ public class AdminApiClient : IAdminApiClient
             return ApiResponse<bool>.Fail($"Lỗi xóa mã giảm giá: {ex.Message}");
         }
     }
+
+    public async Task<List<global::Shared.DTOs.Catalog.ProductReviewDto>?> GetAllReviewsForAdminAsync(int? soSao = null, string? search = null)
+    {
+        await AttachAuthHeaderAsync();
+        try
+        {
+            var query = new List<string>();
+            if (soSao.HasValue) query.Add($"soSao={soSao.Value}");
+            if (!string.IsNullOrWhiteSpace(search)) query.Add($"search={Uri.EscapeDataString(search.Trim())}");
+            var url = query.Count > 0 ? $"api/admin/reviews?{string.Join("&", query)}" : "api/admin/reviews";
+
+            var res = await _http.GetFromJsonAsync<ApiResponse<List<global::Shared.DTOs.Catalog.ProductReviewDto>>>(url);
+            return res?.Data ?? new List<global::Shared.DTOs.Catalog.ProductReviewDto>();
+        }
+        catch
+        {
+            return new List<global::Shared.DTOs.Catalog.ProductReviewDto>();
+        }
+    }
+
+    public async Task<ApiResponse<bool>> DeleteReviewAsync(int reviewId)
+    {
+        await AttachAuthHeaderAsync();
+        try
+        {
+            var res = await _http.DeleteAsync($"api/reviews/{reviewId}");
+            var result = await res.Content.ReadFromJsonAsync<ApiResponse<bool>>();
+            return result ?? ApiResponse<bool>.Fail("Không nhận được phản hồi từ máy chủ.");
+        }
+        catch (Exception ex)
+        {
+            return ApiResponse<bool>.Fail($"Lỗi xóa đánh giá: {ex.Message}");
+        }
+    }
 }
 

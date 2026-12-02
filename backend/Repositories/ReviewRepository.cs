@@ -40,6 +40,36 @@ public class ReviewRepository : IReviewRepository
         return await conn.QueryAsync<ProductReviewDto>(sql, new { ProductId = productId });
     }
 
+    public async Task<IEnumerable<ProductReviewDto>> GetAllReviewsForAdminAsync(int? soSao = null, string? search = null)
+    {
+        const string sql = @"
+            SELECT
+                dg.ma_danh_gia AS MaDanhGia,
+                dg.ma_bien_the AS MaBienThe,
+                bt.ma_san_pham AS MaSanPham,
+                ISNULL(sp.ten_san_pham, N'Sản phẩm QF') AS TenSanPham,
+                dg.ma_khach_hang AS MaKhachHang,
+                ISNULL(kh.ten_khach_hang, N'Khách hàng QF') AS TenKhachHang,
+                bt.mau_sac AS MauSac,
+                bt.kich_co AS KichCo,
+                dg.so_sao AS SoSao,
+                dg.noi_dung AS NoiDung,
+                dg.hinh_anh_url AS HinhAnhUrl,
+                dg.ngay_danh_gia AS NgayDanhGia
+            FROM DanhGiaSanPham dg
+            INNER JOIN BienTheSanPham bt ON dg.ma_bien_the = bt.ma_bien_the
+            LEFT JOIN SanPham sp ON bt.ma_san_pham = sp.ma_san_pham
+            LEFT JOIN KhachHang kh ON dg.ma_khach_hang = kh.ma_khach_hang
+            WHERE dg.da_xoa = 0
+              AND (@SoSao IS NULL OR dg.so_sao = @SoSao)
+              AND (@Search IS NULL OR sp.ten_san_pham LIKE @Search OR kh.ten_khach_hang LIKE @Search OR dg.noi_dung LIKE @Search)
+            ORDER BY dg.ngay_danh_gia DESC, dg.ma_danh_gia DESC";
+
+        var searchPattern = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
+        using var conn = _connectionFactory.CreateConnection();
+        return await conn.QueryAsync<ProductReviewDto>(sql, new { SoSao = soSao, Search = searchPattern });
+    }
+
     public async Task<bool> VariantBelongsToProductAsync(int variantId, int productId)
     {
         const string sql = @"

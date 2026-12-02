@@ -1,0 +1,153 @@
+@page "/admin/reviews"
+@layout AdminLayout
+@namespace Frontend.Pages.Admin
+@inject IAdminApiClient AdminApi
+@inject IToastService Toast
+@using System.Globalization
+@using global::Shared.DTOs.Catalog
+
+<div class="feedback-admin-container">
+    <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+        <div>
+            <h2 class="page-title" style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #0F172A;">QUẢN LÝ ĐÁNH GIÁ SẢN PHẨM</h2>
+            <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: #64748B;">Kiểm duyệt bình luận khách hàng theo từng biến thể sản phẩm</p>
+        </div>
+        <button type="button" @onclick="LoadReviewsAsync" disabled="@_isLoading"
+                style="background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A; padding: 8px 14px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer;">
+            @(_isLoading ? "Đang tải..." : "Làm mới dữ liệu")
+        </button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+        <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 1rem;">
+            <div style="font-size: 0.78rem; color: #64748B; font-weight: 700;">TỔNG ĐÁNH GIÁ</div>
+            <div style="font-size: 1.5rem; font-weight: 800; color: #0F172A; margin-top: 0.25rem;">@_reviews.Count</div>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 1rem;">
+            <div style="font-size: 0.78rem; color: #64748B; font-weight: 700;">ĐIỂM TRUNG BÌNH</div>
+            <div style="font-size: 1.5rem; font-weight: 800; color: #D97706; margin-top: 0.25rem;">
+                ★ @(_reviews.Any() ? _reviews.Average(r => r.SoSao).ToString("0.0", CultureInfo.InvariantCulture) : "0.0")
+            </div>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 1rem;">
+            <div style="font-size: 0.78rem; color: #64748B; font-weight: 700;">ĐÁNH GIÁ 5 SAO</div>
+            <div style="font-size: 1.5rem; font-weight: 800; color: #16A34A; margin-top: 0.25rem;">@_reviews.Count(r => r.SoSao == 5)</div>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 1rem;">
+            <div style="font-size: 0.78rem; color: #64748B; font-weight: 700;">TỪ 1–3 SAO (CẦN LƯU Ý)</div>
+            <div style="font-size: 1.5rem; font-weight: 800; color: #DC2626; margin-top: 0.25rem;">@_reviews.Count(r => r.SoSao <= 3)</div>
+        </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; align-items: center;">
+        <input type="text" @bind="_searchTerm" @bind:event="oninput" placeholder="Tìm theo tên sản phẩm, khách hàng, nội dung..."
+               style="flex: 1; min-width: 240px; padding: 9px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem;" />
+        <select @bind="_starFilter" style="padding: 9px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem; background: #FFFFFF;">
+            <option value="0">Tất cả số sao</option>
+            <option value="5">5 sao</option>
+            <option value="4">4 sao</option>
+            <option value="3">3 sao</option>
+            <option value="2">2 sao</option>
+            <option value="1">1 sao</option>
+        </select>
+        <button type="button" @onclick="LoadReviewsAsync"
+                style="background: #0F172A; color: #FFFFFF; border: none; padding: 9px 18px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+            Lọc dữ liệu
+        </button>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem;">
+            <thead>
+                <tr style="background: #F8FAFC; border-bottom: 1px solid #E2E8F0; text-align: left;">
+                    <th style="padding: 12px;">ID</th>
+                    <th style="padding: 12px;">Sản phẩm</th>
+                    <th style="padding: 12px;">Phân loại</th>
+                    <th style="padding: 12px;">Khách hàng</th>
+                    <th style="padding: 12px;">Đánh giá</th>
+                    <th style="padding: 12px;">Nội dung</th>
+                    <th style="padding: 12px;">Ngày gửi</th>
+                    <th style="padding: 12px; text-align: right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (_isLoading)
+                {
+                    <tr><td colspan="8" style="padding: 2rem; text-align: center; color: #64748B;">Đang tải danh sách đánh giá...</td></tr>
+                }
+                else if (!_reviews.Any())
+                {
+                    <tr><td colspan="8" style="padding: 2rem; text-align: center; color: #64748B;">Chưa có đánh giá nào phù hợp bộ lọc.</td></tr>
+                }
+                else
+                {
+                    @foreach (var rev in _reviews)
+                    {
+                        <tr style="border-bottom: 1px solid #F1F5F9;">
+                            <td style="padding: 12px; color: #64748B;">#@rev.MaDanhGia</td>
+                            <td style="padding: 12px; font-weight: 600; color: #0F172A;">@rev.TenSanPham</td>
+                            <td style="padding: 12px;">
+                                <span style="background: #F1F5F9; color: #334155; padding: 3px 8px; border-radius: 999px; font-size: 0.78rem;">
+                                    @rev.TenBienThe
+                                </span>
+                            </td>
+                            <td style="padding: 12px; color: #334155;">@rev.TenKhachHang</td>
+                            <td style="padding: 12px; color: #F59E0B; white-space: nowrap;">
+                                @(new string('★', Math.Clamp(rev.SoSao, 1, 5))) (@rev.SoSao)
+                            </td>
+                            <td style="padding: 12px; color: #334155; max-width: 300px;">@(string.IsNullOrWhiteSpace(rev.NoiDung) ? "—" : rev.NoiDung)</td>
+                            <td style="padding: 12px; color: #64748B; white-space: nowrap;">@rev.NgayDanhGia.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td style="padding: 12px; text-align: right; white-space: nowrap;">
+                                <a href="/product/@rev.MaSanPham" target="_blank" style="color: #2563EB; text-decoration: none; font-weight: 600; margin-right: 10px;">Xem SP</a>
+                                <button type="button" @onclick="() => DeleteReviewAsync(rev.MaDanhGia)"
+                                        style="background: #FEE2E2; color: #B91C1C; border: none; padding: 5px 10px; border-radius: 4px; font-weight: 600; font-size: 0.8rem; cursor: pointer;">
+                                    Xóa
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private List<ProductReviewDto> _reviews = new();
+    private bool _isLoading = true;
+    private int _starFilter = 0;
+    private string _searchTerm = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadReviewsAsync();
+    }
+
+    private async Task LoadReviewsAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            int? star = _starFilter > 0 ? _starFilter : null;
+            _reviews = await AdminApi.GetAllReviewsForAdminAsync(star, _searchTerm) ?? new();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task DeleteReviewAsync(int reviewId)
+    {
+        var resp = await AdminApi.DeleteReviewAsync(reviewId);
+        if (resp.Success)
+        {
+            Toast.ShowSuccess("Đã xóa đánh giá.");
+            _reviews.RemoveAll(r => r.MaDanhGia == reviewId);
+        }
+        else
+        {
+            Toast.ShowWarning(resp.Message ?? "Không thể xóa đánh giá.");
+        }
+    }
+}

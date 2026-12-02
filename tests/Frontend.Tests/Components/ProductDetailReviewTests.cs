@@ -53,4 +53,23 @@ public class ProductDetailReviewTests : BunitContext
         cut.Markup.Should().Contain("Phân loại: Đen / Size L");
         cut.Markup.Should().Contain("Phân loại: Trắng / Size M");
     }
+
+    [Fact(DisplayName = "BUNIT-REV-02: Admin ReviewManagement hiển thị danh sách đánh giá kèm tên sản phẩm và phân loại")]
+    public void AdminReviewManagement_RendersReviewsList()
+    {
+        var mockAdminApi = new Mock<IAdminApiClient>();
+        mockAdminApi.Setup(a => a.GetAllReviewsForAdminAsync(null, ""))
+            .ReturnsAsync(new List<ProductReviewDto>
+            {
+                new() { MaDanhGia = 5, MaSanPham = 1, TenSanPham = "Áo Polo QF", MauSac = "Xanh", KichCo = "XL", SoSao = 5, TenKhachHang = "Lê Minh", NoiDung = "Rất đẹp", NgayDanhGia = DateTime.UtcNow }
+            });
+        Services.AddSingleton(mockAdminApi.Object);
+
+        var cut = Render<Frontend.Pages.Admin.ReviewManagement>();
+
+        cut.Markup.Should().Contain("QUẢN LÝ ĐÁNH GIÁ SẢN PHẨM");
+        cut.Markup.Should().Contain("Áo Polo QF");
+        cut.Markup.Should().Contain("Xanh / Size XL");
+        cut.Markup.Should().Contain("Lê Minh");
+    }
 }

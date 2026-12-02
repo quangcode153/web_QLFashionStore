@@ -138,4 +138,20 @@ public class ProductReviewServiceTests
 
         result.Success.Should().Be(expectedSuccess);
     }
+
+    [Fact(DisplayName = "UNIT-REV-05: Admin lấy danh sách đánh giá kèm tên sản phẩm và lọc theo sao")]
+    public async Task GetAllReviewsForAdminAsync_ValidFilter_ReturnsList()
+    {
+        _mockRepo.Setup(r => r.GetAllReviewsForAdminAsync(5, "Polo")).ReturnsAsync(new List<ProductReviewDto>
+        {
+            new() { MaDanhGia = 1, MaSanPham = 1, TenSanPham = "Áo Polo QF", MauSac = "Đen", KichCo = "L", SoSao = 5, TenKhachHang = "Nguyễn An" }
+        });
+
+        var result = await _service.GetAllReviewsForAdminAsync(5, "Polo");
+
+        result.Success.Should().BeTrue();
+        result.Data.Should().HaveCount(1);
+        result.Data![0].TenSanPham.Should().Be("Áo Polo QF");
+        result.Data![0].TenBienThe.Should().Be("Đen / Size L");
+    }
 }
