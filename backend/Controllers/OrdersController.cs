@@ -14,10 +14,12 @@ namespace Backend.Controllers;
 public class OrdersController : ControllerBase
 {
     private readonly IOrderService _orderService;
+    private readonly IExportService _exportService;
 
-    public OrdersController(IOrderService orderService)
+    public OrdersController(IOrderService orderService, IExportService exportService)
     {
         _orderService = orderService;
+        _exportService = exportService;
     }
 
     [HttpGet]
@@ -155,6 +157,38 @@ public class OrdersController : ControllerBase
         }
 
         return Ok(result);
+    }
+
+    [HttpGet("{id}/export-pdf")]
+    [Authorize]
+    public async Task<IActionResult> ExportOrderPdf(int id)
+    {
+        var (exists, customerId) = await _orderService.GetOrderOwnershipAsync(id);
+        if (!exists)
+        {
+            return NotFound(ApiResponse<string>.Fail("Đơn hàng không tồn tại trên hệ thống."));
+        }
+
+        var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
+        if (!RoleConstants.IsStaff(userRole))
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                ?? User.FindFirst("sub")?.Value;
+            if (!int.TryParse(userIdClaim, out var currentUserId) || customerId != currentUserId)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden,
+                    ApiResponse<string>.Fail("Bạn không có quyền tải hóa đơn này (IDOR Protection)."));
+            }
+        }
+
+        var result = await _orderService.GetReceiptForPrintAsync(id);
+        if (!result.Success || result.Data == null)
+        {
+            return NotFound(result);
+        }
+
+        var pdfBytes = _exportService.GenerateOrderInvoicePdf(result.Data);
+        return File(pdfBytes, "application/pdf", $"HoaDon_QF_{id}.pdf");
     }
 
     [HttpGet("{id}/return-lookup")]

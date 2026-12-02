@@ -431,6 +431,11 @@
                                                 title="Xem chi tiết các mặt hàng">
                                             Chi tiết
                                         </button>
+                                        <button class="btn btn-sm btn-outline-secondary"
+                                                @onclick="() => DownloadOrderPdfAsync(o.MaHoaDon)"
+                                                title="Tải hóa đơn PDF">
+                                            PDF
+                                        </button>
 
                                         @if (o.TrangThai == "Chờ xử lý")
                                         {
@@ -2483,5 +2488,20 @@
             "Đã hủy" => "cancelled",
             _ => "pending"
         };
+    }
+
+    private async Task DownloadOrderPdfAsync(int orderId)
+    {
+        var bytes = await AdminApi.ExportOrderPdfAsync(orderId);
+        if (bytes != null && bytes.Length > 0)
+        {
+            var base64 = Convert.ToBase64String(bytes);
+            await JS.InvokeVoidAsync("qfDownloadFile", $"HoaDon_QF_{orderId}.pdf", "application/pdf", base64);
+            Toast.ShowSuccess($"Đã tải hóa đơn #{orderId} (PDF).");
+        }
+        else
+        {
+            Toast.ShowWarning("Không thể tải hóa đơn PDF lúc này.");
+        }
     }
 }

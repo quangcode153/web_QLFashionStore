@@ -15,10 +15,12 @@ namespace Backend.Controllers;
 public class ReportsController : ControllerBase
 {
     private readonly IReportService _reportService;
+    private readonly IExportService _exportService;
 
-    public ReportsController(IReportService reportService)
+    public ReportsController(IReportService reportService, IExportService exportService)
     {
         _reportService = reportService;
+        _exportService = exportService;
     }
 
     [HttpGet("daily-revenue")]
@@ -90,5 +92,33 @@ public class ReportsController : ControllerBase
             return BadRequest(result);
         }
         return Ok(result);
+    }
+
+    [HttpGet("export-excel")]
+    public async Task<IActionResult> ExportExcel([FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null)
+    {
+        if (fromDate.HasValue && toDate.HasValue && fromDate.Value.Date > toDate.Value.Date)
+        {
+            return BadRequest(ApiResponse<string>.Fail("Từ ngày không được lớn hơn đến ngày."));
+        }
+
+        var dailyTask = _reportService.GetDailyRevenueAsync();
+        var topTask = _reportService.GetTopSellingProductsAsync(20);
+        var branchTask = _reportService.GetBranchSalesLeaderboardAsync();
+        await Task.WhenAll(dailyTask, topTask, branchTask);
+
+        var daily = (await dailyTask).Data ?? Array.Empty<DailyRevenueReportDto>();
+        if (fromDate.HasValue) daily = daily.Where(d => d.NgayBan.Date >= fromDate.Value.Date);
+        if (toDate.HasValue) daily = daily.Where(d => d.NgayBan.Date <= toDate.Value.Date);
+
+        var bytes = _exportService.GenerateRevenueExcel(
+            daily,
+            (await topTask).Data ?? Array.Empty<TopSellingProductDto>(),
+            (await branchTask).Data ?? Array.Empty<BranchSalesLeaderboardDto>(),
+            fromDate,
+            toDate);
+
+        var fileName = $"BaoCao_QF_{DateTime.Now:yyyyMMdd_HHmm}.xlsx";
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
     }
 }

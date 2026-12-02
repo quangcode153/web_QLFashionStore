@@ -111,4 +111,17 @@ public class OrderApiClient : IOrderApiClient
             return false;
         }
     }
+
+    public async Task<byte[]?> ExportOrderPdfAsync(int orderId)
+    {
+        try
+        {
+            var res = await _httpClient.GetAsync($"api/orders/{orderId}/export-pdf");
+            return res.IsSuccessStatusCode ? await res.Content.ReadAsByteArrayAsync() : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
 }

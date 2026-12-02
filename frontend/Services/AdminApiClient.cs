@@ -1016,5 +1016,37 @@ public class AdminApiClient : IAdminApiClient
             return ApiResponse<bool>.Fail($"Lỗi xóa đánh giá: {ex.Message}");
         }
     }
+
+    public async Task<byte[]?> ExportRevenueExcelAsync(DateTime? fromDate = null, DateTime? toDate = null)
+    {
+        await AttachAuthHeaderAsync();
+        try
+        {
+            var query = new List<string>();
+            if (fromDate.HasValue) query.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
+            if (toDate.HasValue) query.Add($"toDate={toDate.Value:yyyy-MM-dd}");
+            var url = query.Count > 0 ? $"api/reports/export-excel?{string.Join("&", query)}" : "api/reports/export-excel";
+            var res = await _http.GetAsync(url);
+            return res.IsSuccessStatusCode ? await res.Content.ReadAsByteArrayAsync() : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public async Task<byte[]?> ExportOrderPdfAsync(int orderId)
+    {
+        await AttachAuthHeaderAsync();
+        try
+        {
+            var res = await _http.GetAsync($"api/orders/{orderId}/export-pdf");
+            return res.IsSuccessStatusCode ? await res.Content.ReadAsByteArrayAsync() : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
 }
 

@@ -86,5 +86,9 @@ public interface IAdminApiClient
     // Quản lý Đánh giá sản phẩm (FEAT-ROADMAP-02)
     Task<List<global::Shared.DTOs.Catalog.ProductReviewDto>?> GetAllReviewsForAdminAsync(int? soSao = null, string? search = null);
     Task<ApiResponse<bool>> DeleteReviewAsync(int reviewId);
+
+    // Xuất Báo cáo Excel & Hóa đơn PDF (FEAT-ROADMAP-04)
+    Task<byte[]?> ExportRevenueExcelAsync(DateTime? fromDate = null, DateTime? toDate = null);
+    Task<byte[]?> ExportOrderPdfAsync(int orderId);
 }
 

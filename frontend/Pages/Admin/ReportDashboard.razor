@@ -12,7 +12,11 @@
         <div>
             <h2 class="dashboard-title">BÁO CÁO & TỔNG QUAN</h2>
         </div>
-        <div class="header-actions">
+        <div class="header-actions" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-outline" @onclick="ExportExcelAsync" disabled="@_isExporting" title="Xuất báo cáo doanh thu ra Excel (.xlsx)"
+                    style="background: #16A34A; color: #FFFFFF; border-color: #16A34A;">
+                <span>@(_isExporting ? "Đang xuất..." : "Xuất Excel (.xlsx)")</span>
+            </button>
             <button type="button" class="btn btn-outline btn-refresh" @onclick="RefreshData" disabled="@_isLoading" title="Tải lại số liệu báo cáo mới nhất">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="@(_isLoading ? "spin-refresh" : "")">
                     <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
@@ -2831,4 +2835,30 @@
         DayOfWeek.Sunday => "Chủ nhật",
         _ => string.Empty
     };
+
+    private bool _isExporting = false;
+
+    private async Task ExportExcelAsync()
+    {
+        _isExporting = true;
+        try
+        {
+            var bytes = await AdminApi.ExportRevenueExcelAsync();
+            if (bytes != null && bytes.Length > 0)
+            {
+                var base64 = Convert.ToBase64String(bytes);
+                var fileName = $"BaoCao_QF_{DateTime.Now:yyyyMMdd_HHmm}.xlsx";
+                await JS.InvokeVoidAsync("qfDownloadFile", fileName, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", base64);
+                Toast.ShowSuccess("Đã xuất file báo cáo Excel!");
+            }
+            else
+            {
+                Toast.ShowWarning("Không thể xuất báo cáo Excel lúc này.");
+            }
+        }
+        finally
+        {
+            _isExporting = false;
+        }
+    }
 }

@@ -35,6 +35,16 @@
     <script src="js/cameraScanner.js"></script>
     <script src="_framework/blazor.webassembly.js"></script>
     <script src="widget.js?v=20261128_links"></script>
+    <script>
+        window.qfDownloadFile = function (fileName, mimeType, base64Data) {
+            const link = document.createElement('a');
+            link.download = fileName;
+            link.href = 'data:' + mimeType + ';base64,' + base64Data;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+    </script>
 </body>
 
 </html>

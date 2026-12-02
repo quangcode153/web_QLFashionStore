@@ -13,4 +13,5 @@ public interface IOrderApiClient
     Task<CustomerProfileDto?> GetMyProfileAsync();
     Task<QrPaymentResponseDto?> GetOrderPaymentQrAsync(int orderId, string method = "MOMO");
     Task<bool> ConfirmPaymentPaidAsync(int orderId, string method = "MOMO");
+    Task<byte[]?> ExportOrderPdfAsync(int orderId);
 }
